@@ -14,8 +14,12 @@ public interface InvestmentRepository extends BaseDomainRepository<Investment> {
 
     List<Investment> findBySellerAndScheduleAndDate(Long sellerId, Long scheduleId, LocalDate date);
 
+    List<Investment> findBySellerAndDate(Long sellerId, LocalDate date);
+
     List<Investment> findBySellerAndNumberAndScheduleAndDate(Long sellerId, String numberCode, Long scheduleId,
             LocalDate date);
+
+    List<Investment> findBySellerAndNumberAndDate(Long sellerId, String numberCode, LocalDate date);
 
     void deleteBySellerId(Long sellerId);
 }

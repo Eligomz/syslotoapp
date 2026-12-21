@@ -18,6 +18,11 @@
                         <i class="material-symbols-rounded" style="font-size: 20px;">edit</i>
                         Editar
                     </a>
+                    <a th:href="@{/sellers/{id}/history(id=${sellerId})}"
+                        class="flex items-center gap-3 px-4 py-2 text-label-large text-on-surface hover:bg-surface-container-highest rounded-lg transition-colors">
+                        <i class="material-symbols-rounded" style="font-size: 20px;">history</i>
+                        Historial
+                    </a>
                     <a th:href="@{/numbers(sellerId=${sellerId})}"
                         class="flex items-center gap-3 px-4 py-2 text-label-large text-on-surface hover:bg-surface-container-highest rounded-lg transition-colors">
                         <i class="material-symbols-rounded" style="font-size: 20px;">numbers</i>

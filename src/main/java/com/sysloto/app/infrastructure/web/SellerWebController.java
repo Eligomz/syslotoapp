@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.stream.Collectors;
 
 @Controller
@@ -29,6 +30,7 @@ public class SellerWebController {
     private final InvestmentRepository investmentRepository;
     private final ScheduleFinder scheduleFinder;
     private final SalesService salesService;
+    private final com.sysloto.app.domain.schedule.ScheduleRepository scheduleRepository;
 
     @GetMapping
     public String listSellers(@RequestParam(required = false) Long sellerId, Model model) {
@@ -93,7 +95,7 @@ public class SellerWebController {
             model.addAttribute("payout", payout);
         }
 
-        var initials = seller.getName().charAt(0) + "" + seller.getLastname().charAt(0);
+        var initials = SellerInitials.from(seller);
         model.addAttribute("isInSalesContext", true);
         model.addAttribute("investments", dto);
         model.addAttribute("seller", seller);
@@ -146,6 +148,104 @@ public class SellerWebController {
 
         updateSellerProfile.updateProfile(id, name, lastname, factor);
         return "redirect:/sellers?sellerId=" + id;
+    }
+
+    @GetMapping("/{id}/history")
+    public String history(@PathVariable Long id,
+            @RequestParam(required = false) LocalDate date,
+            @RequestParam(required = false) Long scheduleId,
+            @RequestParam(required = false) String number,
+            Model model) {
+
+        if (date == null) {
+            date = LocalDate.now();
+        }
+
+        List<Investment> investments;
+        if (scheduleId != null) {
+            investments = investmentRepository.findBySellerAndScheduleAndDate(id, scheduleId, date);
+        } else {
+            // "Todos" selection - get all for the day regardless of schedule
+            // Note: investmentRepository might need a method for this or we iterate
+            // schedules.
+            // Actually findBySellerAndScheduleAndDate takes specific schedule.
+            // We need findBySellerAndDate if we want all.
+            // Checking InvestmentRepository...
+            // Assuming we need to implement or use existing.
+            // Let's use a method that ignores schedule if possible or fetch all schedules
+            // for date.
+            // For now, let's assume we might need to fetch by date only.
+            // But wait, the repository method findBySellerAndScheduleAndDate expects a
+            // schedule ID.
+            // If scheduleId is null (All), we should fetch for all schedules.
+            // Let's check repository methods available or use a loop/stream if repository
+            // doesn't support "all for date".
+            // Since I cannot easily see all repo methods right now, I will surmise
+            // findBySellerAndDate(id, date) exists or I'll add it.
+            // Actually, `listSales` uses `findBySellerAndScheduleAndDate`.
+            // I'll use `investmentRepository` to find by Date only if possible.
+            // If not, I'll update the plan to add it.
+            // Let's look at `listSales` again. It gets schedule from `scheduleFinder`.
+            // Let's assume for now I can filter by date only on the repo.
+            // If not, I'll do `investmentRepository.findAll()` (bad) or find by range.
+            // Wait, existing `findBySellerAndScheduleAndDate` takes ID.
+            // I will try to use `findBySellerAndDate` hoping it exists or works.
+            // If I look at `StockRepository` or similar usually there is.
+            // Let's check `SellerWebController` again to see imports.
+            // `InvestmentRepository` is imported.
+            // I will use `findBySellerAndDate` and if it fails compilation I will fix.
+            investments = investmentRepository.findBySellerAndDate(id, date);
+        }
+
+        var seller = sellerRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Invalid seller Id:" + id));
+
+        var dto = investments.stream()
+                .collect(Collectors.groupingBy(
+                        i -> i.getLotteryNumber().getNumberCode(),
+                        Collectors.summingDouble(Investment::getAmount)))
+                .entrySet().stream()
+                .map(entry -> {
+                    String numberCode = entry.getKey();
+                    Double totalAmount = entry.getValue();
+                    return new InvestmentDTO(numberCode, totalAmount.toString(), "0"); // Limit not shown/relevant for
+                                                                                       // history aggregation
+                })
+                .sorted((a, b) -> a.numberCode().compareTo(b.numberCode()))
+                .toList();
+
+        var total = investments.stream().mapToDouble(Investment::getAmount).sum();
+
+        if (number != null) {
+            List<Investment> numberInvestments;
+            if (scheduleId != null) {
+                numberInvestments = investmentRepository
+                        .findBySellerAndNumberAndScheduleAndDate(id, number, scheduleId, date);
+            } else {
+                numberInvestments = investmentRepository
+                        .findBySellerAndNumberAndDate(id, number, date);
+            }
+
+            var collected = numberInvestments.stream().mapToDouble(Investment::getAmount).sum();
+            var payout = numberInvestments.stream().mapToDouble(Investment::getPayout).sum();
+
+            model.addAttribute("selectedNumber", number);
+            model.addAttribute("numberInvestments", numberInvestments);
+            model.addAttribute("collected", collected);
+            model.addAttribute("payout", payout);
+        }
+
+        var initials = SellerInitials.from(seller);
+        model.addAttribute("investments", dto);
+        model.addAttribute("seller", seller);
+        model.addAttribute("initials", initials);
+        model.addAttribute("total", total);
+        model.addAttribute("sellerId", id);
+        model.addAttribute("selectedDate", date);
+        model.addAttribute("selectedScheduleId", scheduleId);
+        model.addAttribute("schedules", scheduleRepository.findAll()); // For chips
+
+        return "sellers/history";
     }
 
     @PostMapping("/delete/{id}")

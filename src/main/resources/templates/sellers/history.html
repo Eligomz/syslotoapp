@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es" th:replace="~{layouts/base :: layout(~{::title}, ~{::section})}">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Historial de Ventas</title>
+</head>
+
+<body>
+    <section class="flex gap-3 mb-4 mr-4 max-h-screen w-full">
+        <div class="flex flex-col rounded-3xl bg-surface w-md h-full overflow-hidden">
+            <header class="flex justify-between items-center p-2 shrink-0">
+                <div class="flex items-center gap-3">
+                    <a th:href="@{/sellers/{id}/sales(id=${sellerId})}">
+                        <button th:replace="~{fragments/iconButton :: icon-button('arrow_back')}"></button>
+                    </a>
+                    <span class="text-headline-medium text-on-surface">Historial</span>
+                </div>
+            </header>
+
+            <!-- Filters -->
+            <form id="filterForm" th:action="@{/sellers/{id}/history(id=${sellerId})}" method="get"
+                class="flex flex-col gap-3 px-4 pb-2">
+                <!-- Date Picker -->
+                <div class="flex flex-col gap-1">
+                    <label for="date" class="text-label-medium text-on-surface-variant pl-1">Fecha</label>
+                    <input type="date" id="date" name="date" th:value="${selectedDate}"
+                        onchange="document.getElementById('filterForm').submit()"
+                        class="flex p-2 px-3 text-body-medium border text-on-surface border-outline rounded-lg outline-none focus:ring-2 focus:ring-primary focus:border-primary w-full" />
+                </div>
+
+                <!-- Schedule Chips -->
+                <div class="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+                    <input type="hidden" name="scheduleId" id="scheduleIdInput" th:value="${selectedScheduleId}">
+
+                    <!-- 'Todos' Chip -->
+                    <a th:href="@{/sellers/{id}/history(id=${sellerId}, date=${selectedDate})}"
+                        th:classappend="${selectedScheduleId == null} ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'"
+                        class="flex items-center px-3 py-1.5 rounded-lg text-label-large font-medium transition-colors whitespace-nowrap cursor-pointer select-none">
+                        Todos
+                    </a>
+
+                    <!-- Dynamic Schedule Chips -->
+                    <a th:each="schedule : ${schedules}"
+                        th:href="@{/sellers/{id}/history(id=${sellerId}, date=${selectedDate}, scheduleId=${schedule.scheduleId})}"
+                        th:classappend="${selectedScheduleId == schedule.scheduleId} ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'"
+                        class="flex items-center px-3 py-1.5 rounded-lg text-label-large font-medium transition-colors whitespace-nowrap cursor-pointer select-none">
+                        <span th:text="${schedule.name}">Turno</span>
+                    </a>
+                </div>
+            </form>
+
+            <div class="flex gap-3 p-2 w-full">
+                <div
+                    class="flex flex-1 justify-between items-center p-3 rounded-xl bg-primary-container text-on-primary-container">
+                    <h4 class="text-title-medium">Total</h4>
+                    <span class="text-title-large text-on-primary-container" th:text="'C$' + ${total}">C$100</span>
+                </div>
+            </div>
+            <div class="flex flex-col flex-1 overflow-hidden">
+                <div class="flex justify-between items-center pl-4 pr-2">
+                    <h4 class="text-title-medium">Inversiones</h4>
+                    <i th:replace="~{fragments/iconButton :: icon-button('swap_vert')}"></i>
+                </div>
+                <ul class="flex flex-col gap-1 px-2 overflow-y-auto flex-1 pb-4 scrollbar-hide">
+                    <li th:each="invest : ${investments}">
+                        <a th:href="@{/sellers/{id}/history(id=${sellerId}, date=${selectedDate}, scheduleId=${selectedScheduleId}, number=${invest.numberCode()})}"
+                            th:classappend="${selectedNumber == invest.numberCode()} ? 'bg-secondary-container rounded-2xl' : 'bg-surface-container-low rounded-sm'"
+                            class="flex justify-between items-center px-4 py-2 transition-all hover:bg-surface-container-high">
+                            <i th:replace="~{fragments/textIcon :: text-icon(${invest.numberCode()})}"
+                                th:text="${invest.numberCode()}">01</i>
+                            <div class="flex flex-col items-end">
+                                <span class="text-body-large text-on-surface"
+                                    th:text="'C$' + ${invest.amount()}">C$20</span>
+                                <!-- Limits are not really relevant for history or might be confusing if they changed, so maybe hide or show historic limit? Sticking to amount for now unless requested. Sales shows limit. Let's keep it simple for now -->
+                            </div>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <th:block th:if="${selectedNumber == null}">
+            <div th:if="${selectedNumber == null}"
+                th:replace="~{layouts/emptyPane :: empty-pane('Seleccione un número', 'Selecciona un número para visualizar el detalle de ventas.')}">
+            </div>
+        </th:block>
+
+        <th:block th:if="${selectedNumber != null}">
+            <!-- Note: layouts/investmentDetail might need adaptation if it expects 'delete' actions which shouldn't be in history. 
+           But user said "visualize sales", usually implies read-only.
+           The investmentDetail fragment has a delete button. I should probably create a readonly version or use parameters to hide it.
+           For now I will use it but be aware. 
+           Wait, investmentDetail has a delete form action to /sellers/sales/delete. 
+           In history we generally don't delete. 
+           The user said "visualize sales". 
+           I will try to reuse it but might need to hide the delete button via CSS or a variable.
+           Or duplicate a read-only detail fragment. 
+           Let's look at billDetailReadOnly.
+           Actually user said "visualize sales... The new screen should look EQUAL to sellers/sales". 
+           sellers/sales uses investmentDetail. 
+           If I use investmentDetail, the delete button will show up. 
+           I should probably pass a 'readOnly' flag to investmentDetail or verify if the controller handles deletion for history (it shouldn't).
+           Let's try to simple include it for now, and maybe the delete action just won't be available/safe.
+           Actually, let's see if I can pass a variable to hide it.
+      -->
+            <div class="flex flex-col flex-1 bg-surface rounded-3xl overflow-hidden">
+                <header class="flex flex-col px-4 pt-2 pb-3 shrink-0">
+                    <h3 class="text-headline-medium">Detalle de ventas</h3>
+                    <span class="text-body-medium bg-surface-container-low px-2 rounded-sm w-fit">
+                        <span>Numero <span class="font-bold" th:text="${selectedNumber}">01</span></span>
+                    </span>
+                </header>
+                <div class="flex px-4 shrink-0">
+                    <h4 class="text-title-medium">Res&uacute;men</h4>
+                </div>
+                <div class="flex gap-3 px-4 py-2 items-center shrink-0">
+                    <div class="flex flex-col p-3 rounded-xl bg-success-container text-on-success-container flex-1">
+                        <h4 class="text-title-medium">Recaudado</h4>
+                        <h1 class="text-display-small truncate text-on-success-container" th:text="'C$' + ${collected}">
+                            C$20
+                        </h1>
+                    </div>
+                    <div class="flex flex-col p-3 rounded-xl bg-error-container text-on-error-container flex-1">
+                        <h4 class="text-title-medium">Desembolso</h4>
+                        <h1 class="text-display-small truncate text-on-error-container" th:text="'C$' + ${payout}">
+                            C$1,600</h1>
+                    </div>
+                </div>
+                <div class="flex flex-col flex-1 overflow-hidden">
+                    <div class="flex justify-between items-center pl-4 pr-2 shrink-0">
+                        <h4 class="text-title-medium">Ventas</h4>
+                        <i th:replace="~{fragments/iconButton :: icon-button('swap_vert')}"></i>
+                    </div>
+                    <ul class="flex flex-col gap-1 px-4 overflow-y-auto flex-1 pb-4 scrollbar-hide">
+                        <li th:each="sale : ${numberInvestments}">
+                            <div
+                                class="flex justify-between items-center px-4 py-2 rounded-sm bg-surface-container-low border-b border-outline-variant/30">
+                                <div class="flex flex-col">
+                                    <span class="text-body-large text-on-surface"
+                                        th:text="'C$' + ${sale.amount}">C$10</span>
+                                    <span class="text-label-small text-on-surface-variant"
+                                        th:text="${#temporals.format(sale.date, 'hh:mm a')}">10:00 AM</span>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <div class="flex flex-col items-end">
+                                        <span class="text-label-small text-on-surface-variant">Premio</span>
+                                        <span class="text-body-medium text-error"
+                                            th:text="'C$' + ${sale.getPayout()}">C$800</span>
+                                    </div>
+                                    <!-- Delete button intentionally omitted for history -->
+                                </div>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </th:block>
+
+    </section>
+</body>
+
+</html>

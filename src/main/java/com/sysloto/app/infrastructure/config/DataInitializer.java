@@ -21,17 +21,21 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     public void run(String @NonNull ... args) {
         if (scheduleRepository.count() == 0) {
-            // Diurno: 08:00 - 16:00
-            scheduleRepository.save(Schedule.create("Diurno",
-                    new SaleSpecification(LocalTime.of(8, 0), LocalTime.of(11, 30))));
+            // Mañana: 08:00 - 11:30
+            scheduleRepository.save(Schedule.create("Mañana",
+                    new SaleSpecification(LocalTime.of(8, 0), LocalTime.of(12, 5))));
 
-            // Vespertino: 16:00 - 23:59
-            scheduleRepository.save(Schedule.create("Vespertino",
-                    new SaleSpecification(LocalTime.of(13, 0), LocalTime.of(14, 30))));
+            // Tarde: 16:00 - 23:59
+            scheduleRepository.save(Schedule.create("Tarde",
+                    new SaleSpecification(LocalTime.of(13, 0), LocalTime.of(15, 5))));
+
+            // Extra: 16:00 - 23:59
+            scheduleRepository.save(Schedule.create("Extra",
+                    new SaleSpecification(LocalTime.of(16, 0), LocalTime.of(18, 5))));
 
             // Noche: 00:00 - 08:00
             scheduleRepository.save(Schedule.create("Noche",
-                    new SaleSpecification(LocalTime.of(18, 0), LocalTime.of(20, 30))));
+                    new SaleSpecification(LocalTime.of(19, 0), LocalTime.of(21, 5))));
         }
 
         // Esta comprobación protege tus datos de reinicios

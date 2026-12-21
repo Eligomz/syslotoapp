@@ -19,7 +19,7 @@ public class WinningNumber {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @OneToOne(cascade = CascadeType.ALL)
+    @ManyToOne
     @JoinColumn(name = "lottery_number_id", nullable = false)
     private LotteryNumber number;
     private LocalDate date;

@@ -1,6 +1,7 @@
 package com.sysloto.app.infrastructure.web.dto;
 
 import com.sysloto.app.domain.seller.Seller;
+import com.sysloto.app.infrastructure.web.SellerInitials;
 
 public record SellerDTO(
         Long sellerId,
@@ -10,6 +11,11 @@ public record SellerDTO(
         String initials
 ) {
     public static SellerDTO fromEntity(Seller seller) {
-        return new SellerDTO(seller.getSellerId(), seller.getName(), seller.getLastname(), seller.getFactor().doubleValue(), seller.getName().charAt(0) + "" + seller.getLastname().charAt(0));
+        return new SellerDTO(
+                seller.getSellerId(),
+                seller.getName(),
+                seller.getLastname(),
+                seller.getFactor().doubleValue(),
+                SellerInitials.from(seller));
     }
 }

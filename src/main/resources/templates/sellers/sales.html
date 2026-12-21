@@ -13,12 +13,12 @@
         <div class="flex items-center gap-3">
           <i th:replace="~{fragments/avatarIcon :: avatar-icon(${initials})}"></i>
           <span class="text-title-medium text-on-surface"
-            th:text="${seller.getName()} + ' ' + ${seller.getLastname()}">Cesar Gomez</span>
+            th:text="${seller.name + (#strings.isEmpty(seller.lastname) ? '' : ' ' + seller.lastname)}">Cesar Gomez</span>
         </div>
         <div th:replace="~{fragments/optionsMenu :: options-menu(${sellerId})}"></div>
       </header>
       <div class="flex px-4 w-full">
-        <button commandfor="new-sale-modal" command="show-modal"
+        <button commandfor="new-sale-modal" command="show-modal" autofocus
           class="inline-flex whitespace-nowrap w-full items-center justify-start gap-3 px-4 py-2 rounded-full bg-transparent text-primary
         leading-none hover:bg-surface-container-low transition-colors focus-visible:bg-surface-container-high focus-visible:ring-1 focus-visible:ring-offset-2 focus:ring-offset-primary">
           <i class="material-symbols-rounded block" style="font-size: 24px;">add_circle</i>
